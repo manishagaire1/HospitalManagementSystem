@@ -4,7 +4,7 @@
 ![python](https://img.shields.io/badge/Python-3.13-blue)
 ![django](https://img.shields.io/badge/Django-5.2%20LTS-092E20)
 ![drf](https://img.shields.io/badge/DRF-3.17-a30000)
-![tests](https://img.shields.io/badge/tests-58%20passing-brightgreen)
+[![tests](https://github.com/manishagaire1/HospitalManagementSystem/actions/workflows/ci.yml/badge.svg)](https://github.com/manishagaire1/HospitalManagementSystem/actions/workflows/ci.yml)
 
 A hospital management system built as a **client–server application**: a Django REST
 Framework API on one side, an independent browser client on the other, communicating
@@ -217,10 +217,9 @@ cd backend && python manage.py test
 invoice access control. The suite deliberately concentrates on authorization — "can this
 role reach this record" is where a hospital system does the most damage when it is wrong.
 
-```
-Ran 58 tests in 36.4s
-OK
-```
+The same suite runs in GitHub Actions on every push and pull request against `main`, on
+a bare checkout with no `.env` — so the badge above reports the current state of the
+tests rather than a number copied from a local run.
 
 ---
 
