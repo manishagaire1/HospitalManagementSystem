@@ -1,0 +1,48 @@
+# Continuous integration for the MediCare API.
+#
+# Developed by: Manisha Gaire
+#
+# Runs the backend test suite on every push and pull request. No secrets are
+# configured on purpose: settings.py falls back to a development secret key and a
+# local SQLite database when .env is absent, so this job exercises the same
+# zero-config checkout path the README documents.
+
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Django test suite
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run system checks
+        working-directory: backend
+        run: python manage.py check
+
+      - name: Run tests
+        working-directory: backend
+        run: python manage.py test --verbosity 2
