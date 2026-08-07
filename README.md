@@ -6,9 +6,39 @@
 ![drf](https://img.shields.io/badge/DRF-3.17-a30000)
 [![tests](https://github.com/manishagaire1/HospitalManagementSystem/actions/workflows/ci.yml/badge.svg)](https://github.com/manishagaire1/HospitalManagementSystem/actions/workflows/ci.yml)
 
+> Admit a patient, assign a doctor, book the appointment, discharge, invoice — the whole
+> hospital round trip, over a REST API a separate browser client talks to across the wire.
+
 A hospital management system built as a **client–server application**: a Django REST
 Framework API on one side, an independent browser client on the other, communicating
 over HTTP with JWT authentication.
+
+### Try it in 60 seconds
+
+```bash
+git clone https://github.com/manishagaire1/HospitalManagementSystem.git
+cd HospitalManagementSystem && python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cd backend && python manage.py migrate && python manage.py seed_demo
+python manage.py runserver 8000 &          # API   → 127.0.0.1:8000/api/docs/
+cd ../client && python -m http.server 5500 # client → 127.0.0.1:5500
+```
+
+Sign in as `manisha` / `AdminDemo!2026` — no `.env`, no build step, no Node.
+
+### What makes it different from the usual CRUD demo
+
+- **A real network boundary.** The server renders no application HTML. Two origins, CORS
+  enforced by the browser, JWT in the header — the client could be replaced by a mobile
+  app tomorrow and the API would not notice.
+- **Authorization is the feature, not an afterthought.** A doctor sees only their own
+  patients; a patient sees only their own records; an out-of-scope record answers `404`,
+  not `403`, so the API never leaks what exists. Most of the test suite exists to prove it.
+- **Invoices behave like documents.** Totals are computed server-side in `Decimal`, and a
+  discharge record snapshots the patient's details, so editing a profile can never rewrite
+  a bill that has already been issued.
+- **It boots on a bare checkout.** CI runs the suite with no secrets configured, which is
+  why the badge above means something.
 
 ---
 
@@ -213,9 +243,10 @@ curl -s http://127.0.0.1:8000/api/dashboard/admin/ -H "Authorization: Bearer $TO
 cd backend && python manage.py test
 ```
 
-58 tests covering registration, role boundaries, booking rules, invoice arithmetic and
-invoice access control. The suite deliberately concentrates on authorization — "can this
-role reach this record" is where a hospital system does the most damage when it is wrong.
+71 tests covering registration, role boundaries, doctor visibility and approval, booking
+rules, invoice arithmetic and invoice access control. The suite deliberately concentrates
+on authorization — "can this role reach this record" is where a hospital system does the
+most damage when it is wrong.
 
 The same suite runs in GitHub Actions on every push and pull request against `main`, on
 a bare checkout with no `.env` — so the badge above reports the current state of the
