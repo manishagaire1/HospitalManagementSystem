@@ -190,7 +190,6 @@ tbody tr:hover { background: var(--slate-50); }
   outline: none; border-color: var(--teal-600); box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
 }
 .field textarea { min-height: 84px; resize: vertical; }
-.field-error { color: var(--red-600); font-size: 12px; margin-top: 4px; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
 /* --- Auth screens ------------------------------------------------------- */
@@ -233,13 +232,6 @@ tbody tr:hover { background: var(--slate-50); }
   padding: 24px; width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto;
 }
 .modal h3 { font-size: 17px; margin-bottom: 16px; }
-
-.toolbar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
-.toolbar input, .toolbar select {
-  padding: 8px 11px; border: 1px solid var(--slate-300); border-radius: 8px;
-  font-size: 14px; font-family: inherit;
-}
-.spacer { flex: 1; }
 
 .loading { padding: 40px; text-align: center; color: var(--slate-500); font-size: 14px; }
 

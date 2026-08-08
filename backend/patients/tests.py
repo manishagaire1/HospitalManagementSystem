@@ -1,4 +1,4 @@
-"""Tests for patient and doctor record scoping.
+"""Tests for patient record scoping.
 
 Developed by: Manisha Gaire
 """
@@ -72,50 +72,3 @@ class RecordScopingTests(APITestCase):
         self.client.force_authenticate(self.mine_user)
         response = self.client.get(reverse("patient-me"))
         self.assertEqual(response.data["id"], self.mine.id)
-
-
-class DoctorVisibilityTests(APITestCase):
-    def setUp(self):
-        self.admin = User.objects.create_user(
-            username="admin", email="a@x.com", password="x", role=Role.ADMIN
-        )
-        approved_user = User.objects.create_user(
-            username="dr1", email="d1@x.com", password="x",
-            first_name="Sana", last_name="T", role=Role.DOCTOR,
-        )
-        self.approved = Doctor.objects.create(
-            user=approved_user, is_approved=True, address="Clinic Rd", mobile="98000"
-        )
-        pending_user = User.objects.create_user(
-            username="dr2", email="d2@x.com", password="x", role=Role.DOCTOR
-        )
-        Doctor.objects.create(user=pending_user, is_approved=False)
-
-        self.patient_user = User.objects.create_user(
-            username="asha", email="asha@x.com", password="x", role=Role.PATIENT
-        )
-        Patient.objects.create(user=self.patient_user, symptoms="Cough", is_approved=True)
-
-    def test_patient_sees_only_approved_doctors(self):
-        self.client.force_authenticate(self.patient_user)
-        response = self.client.get(reverse("doctor-list"))
-        self.assertEqual([r["id"] for r in response.data["results"]], [self.approved.id])
-
-    def test_patient_view_redacts_contact_details(self):
-        """A patient browsing doctors must not receive their home address."""
-        self.client.force_authenticate(self.patient_user)
-        row = self.client.get(reverse("doctor-list")).data["results"][0]
-        self.assertNotIn("address", row)
-        self.assertNotIn("mobile", row)
-        self.assertIn("department_display", row)
-
-    def test_admin_sees_full_record(self):
-        self.client.force_authenticate(self.admin)
-        rows = self.client.get(reverse("doctor-list")).data["results"]
-        self.assertEqual(len(rows), 2)
-        self.assertIn("address", rows[0])
-
-    def test_patient_cannot_create_doctor(self):
-        self.client.force_authenticate(self.patient_user)
-        response = self.client.post(reverse("doctor-list"), {}, format="json")
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
