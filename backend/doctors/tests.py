@@ -147,6 +147,11 @@ class DoctorApprovalTests(APITestCase):
         self.assertFalse(Doctor.objects.filter(id=self.doctor.id).exists())
         self.assertFalse(User.objects.filter(id=self.doctor_user.id).exists())
 
+    def test_patient_cannot_create_a_doctor(self):
+        self.client.force_authenticate(self.patient_user)
+        response = self.client.post(reverse("doctor-list"), {}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
     def test_only_admins_may_edit_a_doctor_record(self):
         self.client.force_authenticate(self.doctor_user)
         response = self.client.patch(
