@@ -335,6 +335,92 @@ export async function doctorAppointments() {
   };
 }
 
+const WEEKDAYS = [
+  "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
+];
+
+export async function doctorAvailability() {
+  const profile = await api.myDoctorProfile();
+  const windows = await api.availability(profile.id);
+
+  return {
+    html: `
+      <h1 class="page-title">Your availability</h1>
+      <p class="page-sub">
+        Publish the hours you see patients. Patients can then only book the slots
+        these windows produce — while you publish nothing, any time stays bookable.
+      </p>
+      <div class="card">
+        <div class="record-head">
+          <div class="card-title" style="margin:0">Weekly windows</div>
+          <button class="btn btn-sm" id="add-window">Add a window</button>
+        </div>
+        ${table(
+          ["Day", "From", "To", "Slot length", "Slots", ""],
+          windows,
+          (w) => `
+            <tr>
+              <td><strong>${esc(w.weekday_display)}</strong></td>
+              <td>${esc(w.start_time.slice(0, 5))}</td>
+              <td>${esc(w.end_time.slice(0, 5))}</td>
+              <td>${esc(w.slot_minutes)} min</td>
+              <td>${countSlots(w)}</td>
+              <td><button class="btn btn-sm btn-danger" data-drop-window="${w.id}">Remove</button></td>
+            </tr>`
+        )}
+      </div>`,
+    bind(root, rerender) {
+      root.querySelector("#add-window").onclick = async () => {
+        const result = await modal({
+          title: "Publish a window",
+          submitLabel: "Publish",
+          fields: [
+            {
+              name: "weekday", label: "Day", type: "select",
+              options: WEEKDAYS.map((label, value) => ({ value, label })),
+            },
+            { name: "start_time", label: "From", type: "time", value: "09:00", required: true },
+            { name: "end_time", label: "To", type: "time", value: "13:00", required: true },
+            { name: "slot_minutes", label: "Slot length (minutes)", type: "number", min: 5, value: "30" },
+          ],
+        });
+        if (!result) return;
+        try {
+          await api.addAvailability(profile.id, {
+            ...result,
+            weekday: Number(result.weekday),
+            slot_minutes: Number(result.slot_minutes),
+          });
+          toast("Window published.");
+          rerender();
+        } catch (err) {
+          if (err instanceof ApiError) toast(err.message, "error");
+          else throw err;
+        }
+      };
+
+      root.querySelectorAll("[data-drop-window]").forEach((btn) => {
+        btn.onclick = () =>
+          confirmed("Remove this window? Existing bookings are unaffected.", async () => {
+            await api.removeAvailability(profile.id, btn.dataset.dropWindow);
+            toast("Window removed.");
+            rerender();
+          });
+      });
+    },
+  };
+}
+
+/** How many slots a window yields — the same arithmetic the server does. */
+function countSlots(w) {
+  const minutes = (t) => {
+    const [h, m] = t.split(":").map(Number);
+    return h * 60 + m;
+  };
+  const span = minutes(w.end_time) - minutes(w.start_time);
+  return Math.max(Math.floor(span / (w.slot_minutes || 30)), 0);
+}
+
 export async function doctorRecords() {
   const records = await api.listRecords();
   return {
@@ -496,6 +582,13 @@ export async function patientRecords() {
 
 /* --------------------------------------------------------------- shared --- */
 
+/** Tomorrow as YYYY-MM-DD, the default day when booking. */
+function tomorrow() {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
 /** One consultation write-up, rendered the same way for every role. */
 function recordCard(r) {
   const prescriptions = r.prescriptions ?? [];
@@ -592,22 +685,53 @@ async function writeUpConsultation(appointmentId, patientName, rerender) {
 }
 
 async function bookWith(doctorId, doctorName, rerender) {
+  // Step one: which day? Slots only exist relative to a date, so the day has to
+  // be settled before the server can say what is free.
+  const day = await modal({
+    title: `Book with ${doctorName}`,
+    submitLabel: "See open slots",
+    fields: [
+      { name: "date", label: "Which day?", type: "date", value: tomorrow(), required: true },
+    ],
+  });
+  if (!day) return;
+
+  let schedule;
+  try {
+    schedule = await api.slots(doctorId, day.date);
+  } catch (err) {
+    if (!(err instanceof ApiError)) throw err;
+    return toast(err.message, "error");
+  }
+
+  // A doctor who publishes no windows is still bookable at any time, so fall
+  // back to asking for a time rather than showing an empty slot list.
+  const timeField = schedule.publishes_availability
+    ? {
+        name: "scheduled_for", label: "Open slots", type: "select",
+        options: schedule.slots.map((s) => ({ value: s, label: dateTime(s) })),
+      }
+    : { name: "scheduled_for", label: "Date and time", type: "datetime-local", required: true };
+
+  if (schedule.publishes_availability && !schedule.slots.length) {
+    return toast(`${doctorName} has no free slots on ${day.date}.`, "warning");
+  }
+
   const result = await modal({
     title: `Book with ${doctorName}`,
     submitLabel: "Request appointment",
-    fields: [
-      { name: "scheduled_for", label: "Date and time", type: "datetime-local", required: true },
-      { name: "description", label: "Reason for visit", type: "textarea" },
-    ],
+    fields: [timeField, { name: "description", label: "Reason for visit", type: "textarea" }],
   });
   if (!result) return;
 
   try {
     await api.bookAppointment({
       doctor_id: Number(doctorId),
-      // datetime-local yields wall-clock text; converting through Date gives the
-      // ISO instant the API expects, in the user's own timezone.
-      scheduled_for: new Date(result.scheduled_for).toISOString(),
+      // A slot arrives as a full ISO instant already; a typed datetime-local is
+      // wall-clock text, so it goes through Date to become one.
+      scheduled_for: schedule.publishes_availability
+        ? result.scheduled_for
+        : new Date(result.scheduled_for).toISOString(),
       description: result.description,
     });
     toast("Requested. An administrator will confirm it shortly.");

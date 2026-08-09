@@ -165,6 +165,15 @@ export const api = {
   rejectDoctor: (id) => request(`/doctors/${id}/reject/`, { method: "POST" }),
   updateDoctor: (id, data) => request(`/doctors/${id}/`, { method: "PATCH", body: data }),
 
+  // --- schedules ---
+  myDoctorProfile: () => request("/doctors/me/"),
+  availability: (doctorId) => request(`/doctors/${doctorId}/availability/`),
+  addAvailability: (doctorId, data) =>
+    request(`/doctors/${doctorId}/availability/`, { method: "POST", body: data }),
+  removeAvailability: (doctorId, windowId) =>
+    request(`/doctors/${doctorId}/availability/${windowId}/`, { method: "DELETE" }),
+  slots: (doctorId, date) => request(`/doctors/${doctorId}/slots/?date=${date}`),
+
   // --- patients ---
   listPatients: async (params = "") => listOf(await request(`/patients/${params}`)),
   myPatientProfile: () => request("/patients/me/"),

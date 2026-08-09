@@ -25,6 +25,7 @@ const ROUTES = {
     { path: "appointments", label: "Appointments", view: views.doctorAppointments },
     { path: "patients", label: "My patients", view: views.doctorPatients },
     { path: "records", label: "Consultation records", view: views.doctorRecords },
+    { path: "availability", label: "Availability", view: views.doctorAvailability },
   ],
   PATIENT: [
     { path: "dashboard", label: "Dashboard", view: views.patientDashboard },
