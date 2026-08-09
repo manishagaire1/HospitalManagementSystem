@@ -5,6 +5,7 @@ Developed by: Manisha Gaire
 
 from django.utils import timezone
 from doctors.models import Doctor
+from doctors.scheduling import is_bookable, publishes_availability
 from doctors.serializers import DoctorPublicSerializer
 from patients.models import Patient
 from rest_framework import serializers
@@ -70,5 +71,13 @@ class AppointmentSerializer(serializers.ModelSerializer):
             if clash.exists():
                 raise serializers.ValidationError(
                     {"scheduled_for": "This doctor already has an appointment at that time."}
+                )
+
+            # A doctor who publishes windows is only bookable inside them. One
+            # who publishes none keeps the old free-form behaviour, so adding
+            # availability did not make every existing doctor unbookable.
+            if publishes_availability(doctor) and not is_bookable(doctor, scheduled_for):
+                raise serializers.ValidationError(
+                    {"scheduled_for": "That time is not one of this doctor's open slots."}
                 )
         return attrs
