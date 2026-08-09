@@ -24,11 +24,13 @@ const ROUTES = {
     { path: "dashboard", label: "Dashboard", view: views.doctorDashboard },
     { path: "appointments", label: "Appointments", view: views.doctorAppointments },
     { path: "patients", label: "My patients", view: views.doctorPatients },
+    { path: "records", label: "Consultation records", view: views.doctorRecords },
   ],
   PATIENT: [
     { path: "dashboard", label: "Dashboard", view: views.patientDashboard },
     { path: "doctors", label: "Find a doctor", view: views.patientDoctors },
     { path: "appointments", label: "My appointments", view: views.patientAppointments },
+    { path: "records", label: "Medical history", view: views.patientRecords },
     { path: "invoices", label: "My invoices", view: views.patientInvoices },
   ],
 };

@@ -23,6 +23,7 @@ from django.urls import include, path
 from doctors.views import DoctorViewSet
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from patients.views import PatientViewSet
+from records.views import MedicalRecordViewSet
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView, TokenVerifyView
 
@@ -30,6 +31,7 @@ router = DefaultRouter()
 router.register("doctors", DoctorViewSet, basename="doctor")
 router.register("patients", PatientViewSet, basename="patient")
 router.register("appointments", AppointmentViewSet, basename="appointment")
+router.register("records", MedicalRecordViewSet, basename="record")
 router.register("discharges", DischargeRecordViewSet, basename="discharge")
 
 auth_patterns = [
