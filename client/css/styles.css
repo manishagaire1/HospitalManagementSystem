@@ -118,6 +118,22 @@ main { flex: 1; padding: 28px 32px; max-width: 1200px; }
 }
 .card-title { font-size: 15px; font-weight: 600; margin-bottom: 14px; }
 
+/* --- Consultation records ----------------------------------------------- */
+
+.record-head {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 12px; margin-bottom: 12px; flex-wrap: wrap;
+}
+.record-meta { font-size: 12px; color: var(--slate-500); margin-top: 4px; }
+.record-followup {
+  font-size: 12px; font-weight: 600; color: var(--teal-600);
+  background: var(--teal-50); border-radius: 999px; padding: 5px 11px; white-space: nowrap;
+}
+.record-notes {
+  font-size: 14px; color: var(--slate-700); line-height: 1.55;
+  border-left: 3px solid var(--slate-300); padding-left: 12px; margin-bottom: 14px;
+}
+
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));

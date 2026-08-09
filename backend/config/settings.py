@@ -59,6 +59,7 @@ LOCAL_APPS = [
     "doctors",
     "patients",
     "appointments",
+    "records",
     "billing",
 ]
 

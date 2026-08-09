@@ -309,7 +309,14 @@ export async function doctorAppointments() {
               <td>${dateTime(a.scheduled_for)}</td>
               <td>${esc(a.description || "—")}</td>
               <td>${badge(a.status_display)}</td>
-              <td>${a.status === "APPROVED" ? `<button class="btn btn-sm" data-complete="${a.id}">Mark complete</button>` : ""}</td>
+              <td>
+                <div class="btn-row">
+                  ${a.status === "APPROVED"
+                    ? `<button class="btn btn-sm" data-writeup="${a.id}" data-name="${esc(a.patient_name)}">Write up</button>
+                       <button class="btn btn-sm btn-outline" data-complete="${a.id}">Mark complete</button>`
+                    : ""}
+                </div>
+              </td>
             </tr>`
         )}
       </div>`,
@@ -321,7 +328,20 @@ export async function doctorAppointments() {
           rerender();
         };
       });
+      root.querySelectorAll("[data-writeup]").forEach((btn) => {
+        btn.onclick = () => writeUpConsultation(btn.dataset.writeup, btn.dataset.name, rerender);
+      });
     },
+  };
+}
+
+export async function doctorRecords() {
+  const records = await api.listRecords();
+  return {
+    html: `
+      <h1 class="page-title">Consultation records</h1>
+      <p class="page-sub">Write-ups from consultations you have held.</p>
+      ${records.map(recordCard).join("") || `<div class="card"><div class="empty">No consultations written up yet.</div></div>`}`,
   };
 }
 
@@ -464,7 +484,112 @@ export async function patientInvoices() {
   };
 }
 
+export async function patientRecords() {
+  const records = await api.listRecords();
+  return {
+    html: `
+      <h1 class="page-title">My medical history</h1>
+      <p class="page-sub">Diagnoses and prescriptions from your consultations.</p>
+      ${records.map(recordCard).join("") || `<div class="card"><div class="empty">No consultations recorded yet.</div></div>`}`,
+  };
+}
+
 /* --------------------------------------------------------------- shared --- */
+
+/** One consultation write-up, rendered the same way for every role. */
+function recordCard(r) {
+  const prescriptions = r.prescriptions ?? [];
+  return `
+    <div class="card">
+      <div class="record-head">
+        <div>
+          <div class="card-title" style="margin:0">${esc(r.diagnosis)}</div>
+          <div class="record-meta">
+            ${esc(r.doctor_name || "—")}${r.department ? ` · ${esc(r.department)}` : ""}
+            · ${dateTime(r.scheduled_for || r.created_at)}
+          </div>
+        </div>
+        ${r.follow_up_on ? `<div class="record-followup">Follow-up ${dateOnly(r.follow_up_on)}</div>` : ""}
+      </div>
+      ${r.notes ? `<p class="record-notes">${esc(r.notes)}</p>` : ""}
+      ${
+        prescriptions.length
+          ? table(
+              ["Medicine", "Dosage", "Frequency", "Duration", "Instructions"],
+              prescriptions,
+              (p) => `
+                <tr>
+                  <td><strong>${esc(p.medicine)}</strong></td>
+                  <td>${esc(p.dosage || "—")}</td>
+                  <td>${esc(p.frequency || "—")}</td>
+                  <td>${p.duration_days ? `${esc(p.duration_days)} days` : "—"}</td>
+                  <td>${esc(p.instructions || "—")}</td>
+                </tr>`
+            )
+          : `<div class="empty" style="padding:14px">No medicines prescribed.</div>`
+      }
+    </div>`;
+}
+
+/**
+ * Parse the prescription textarea into the structured lines the API expects.
+ *
+ * One medicine per line, fields separated by "|":
+ *   Amoxicillin | 500mg | Twice daily | 5 | After food
+ * Only the medicine is required, so a doctor in a hurry can type just a name.
+ */
+function parsePrescriptions(text) {
+  return (text || "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [medicine, dosage, frequency, duration, instructions] = line
+        .split("|")
+        .map((part) => part.trim());
+      const days = Number.parseInt(duration, 10);
+      return {
+        medicine,
+        dosage: dosage || "",
+        frequency: frequency || "",
+        duration_days: Number.isNaN(days) ? null : days,
+        instructions: instructions || "",
+      };
+    });
+}
+
+async function writeUpConsultation(appointmentId, patientName, rerender) {
+  const result = await modal({
+    title: `Write up — ${patientName}`,
+    submitLabel: "Save record",
+    fields: [
+      { name: "diagnosis", label: "Diagnosis", required: true },
+      { name: "notes", label: "Clinical notes", type: "textarea" },
+      { name: "follow_up_on", label: "Follow-up date (optional)", type: "date" },
+      {
+        name: "prescriptions",
+        label: "Prescriptions — one per line: medicine | dosage | frequency | days | instructions",
+        type: "textarea",
+      },
+    ],
+  });
+  if (!result) return;
+
+  try {
+    await api.createRecord({
+      appointment_id: Number(appointmentId),
+      diagnosis: result.diagnosis,
+      notes: result.notes,
+      follow_up_on: result.follow_up_on || null,
+      prescriptions: parsePrescriptions(result.prescriptions),
+    });
+    toast("Consultation recorded. The appointment is now complete.");
+    rerender();
+  } catch (err) {
+    if (err instanceof ApiError) toast(err.message, "error");
+    else throw err;
+  }
+}
 
 async function bookWith(doctorId, doctorName, rerender) {
   const result = await modal({

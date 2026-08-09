@@ -182,6 +182,11 @@ export const api = {
   completeAppointment: (id) => request(`/appointments/${id}/complete/`, { method: "POST" }),
   cancelAppointment: (id) => request(`/appointments/${id}/cancel/`, { method: "POST" }),
 
+  // --- medical records ---
+  listRecords: async (params = "") => listOf(await request(`/records/${params}`)),
+  createRecord: (data) => request("/records/", { method: "POST", body: data }),
+  updateRecord: (id, data) => request(`/records/${id}/`, { method: "PATCH", body: data }),
+
   // --- billing ---
   listDischarges: async (params = "") => listOf(await request(`/discharges/${params}`)),
   invoicePdf: (id) => request(`/invoices/${id}/pdf/`, { raw: true }),
